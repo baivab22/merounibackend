@@ -1,7 +1,8 @@
 import express from "express";
 import ShortTermCourseController from "../controllers/short-term-course/ShortTermCourse.controller.js";
 import { requestValidator } from "../middlewares/RequestValidator.middleware.js";
-import { optionalAuthenticateUser } from "../middlewares/Auth.middleware.js";
+import { optionalAuthenticateUser, authenticateUser } from "../middlewares/Auth.middleware.js";
+import { authorizeRole } from "../middlewares/AuthorizeRole.js";
 import {
     createShortTermCourseSchema,
     updateShortTermCourseSchema
@@ -126,6 +127,8 @@ router.get("/slug/:slug", optionalAuthenticateUser, ShortTermCourseController.ge
  */
 router.post(
     "/",
+    authenticateUser,
+    authorizeRole(["admin", "editor"]),
     requestValidator(createShortTermCourseSchema, "body"),
     ShortTermCourseController.createCourse
 );
@@ -172,6 +175,8 @@ router.post(
  */
 router.put(
     "/:id",
+    authenticateUser,
+    authorizeRole(["admin", "editor"]),
     requestValidator(updateShortTermCourseSchema, "body"),
     ShortTermCourseController.updateCourse
 );
@@ -194,6 +199,11 @@ router.put(
  *       500:
  *         description: Server error
  */
-router.delete("/:id", ShortTermCourseController.deleteCourse);
+router.delete(
+    "/:id",
+    authenticateUser,
+    authorizeRole(["admin", "editor"]),
+    ShortTermCourseController.deleteCourse
+);
 
 export default router;

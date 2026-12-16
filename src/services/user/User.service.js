@@ -113,8 +113,26 @@ class UserService {
     // A member is anyone who currently holds an APPROVED membership. The profile
     // uses this to render the verified badge, and the materials library uses the
     // same rule to unlock premium downloads.
+    const now = new Date();
     const membership = await StudentMembership.findOne({
-      where: { student_id: userId, status: "APPROVED" },
+      where: {
+        student_id: userId,
+        status: "APPROVED",
+        [Op.and]: [
+          {
+            [Op.or]: [
+              { start_date: null },
+              { start_date: { [Op.lte]: now } },
+            ],
+          },
+          {
+            [Op.or]: [
+              { end_date: null },
+              { end_date: { [Op.gte]: now } },
+            ],
+          },
+        ],
+      },
       attributes: ["id", "membership_type", "start_date", "end_date"],
       order: [["createdAt", "DESC"]],
     });
@@ -240,7 +258,7 @@ class UserService {
     await user.destroy();
   }
 
-  async updateUserProfile(userId, updates) {
+  async updateUserProfile(userId, updates, requester = null) {
     if (!userId) {
       const error = new Error("User ID is required");
       error.status = 400;
@@ -253,6 +271,24 @@ class UserService {
       const error = new Error("User not found");
       error.status = 404;
       throw error;
+    }
+
+    // Only admins can change roles / privileged flags
+    const requesterRoles = typeof requester?.role === 'string' ? JSON.parse(requester.role) : (requester?.role || requester?.roles || {});
+    const isAdmin = requesterRoles?.admin === true;
+    if (!isAdmin) {
+      delete updates.roles;
+      delete updates.pendingRoles;
+      delete updates.createdByAdmin;
+      delete updates.collegeId;
+      delete updates.consultancyId;
+      // Resetting someone else's password is an admin-only operation.
+      delete updates.password;
+    } else if (updates.roles && typeof updates.roles === 'object') {
+      const allowed = ["student","editor","admin","agent","institution","consultancy"];
+      const sanitized = {};
+      for (const k of allowed) { if (updates.roles[k] === true) sanitized[k] = true; }
+      updates.roles = sanitized;
     }
 
     if (updates.password) {

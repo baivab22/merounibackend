@@ -6,6 +6,8 @@ import {
     updateDisciplineSchema,
     updateDisciplineOrderSchema,
 } from "../validators/discipline/Discipline.validator.js";
+import { authenticateUser } from "../middlewares/Auth.middleware.js";
+import { authorizeRole } from "../middlewares/AuthorizeRole.js";
 
 const router = express.Router();
 
@@ -92,6 +94,8 @@ router.get("/slug/:slug", DisciplineController.getDisciplineBySlug);
 
 router.patch(
     "/update-order",
+    authenticateUser,
+    authorizeRole(["admin", "editor"]),
     requestValidator(updateDisciplineOrderSchema, "body"),
     DisciplineController.updateDisciplineOrder
 );
@@ -124,6 +128,8 @@ router.patch(
  */
 router.post(
     "/",
+    authenticateUser,
+    authorizeRole(["admin", "editor"]),
     requestValidator(createDisciplineSchema, "body"),
     DisciplineController.createDiscipline
 );
@@ -162,6 +168,8 @@ router.post(
  */
 router.put(
     "/:id",
+    authenticateUser,
+    authorizeRole(["admin", "editor"]),
     requestValidator(updateDisciplineSchema, "body"),
     DisciplineController.updateDiscipline
 );
@@ -184,6 +192,11 @@ router.put(
  *       500:
  *         description: Server error
  */
-router.delete("/:id", DisciplineController.deleteDiscipline);
+router.delete(
+    "/:id",
+    authenticateUser,
+    authorizeRole(["admin", "editor"]),
+    DisciplineController.deleteDiscipline
+);
 
 export default router;

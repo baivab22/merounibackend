@@ -26,7 +26,7 @@ const authService = new AuthService();
 class AuthController {
   static async registerUser(req, res) {
     try {
-      const { otp, email, user } = await authService.registerUser(req.body);
+      const { otp, email, user } = await authService.registerUser(req.body, req.user);
 
       return res.status(201).json({
         message: "User registered successfully. OTP sent to email.",

@@ -4,7 +4,7 @@ import crypto from "crypto";
 import UserModel from "../../models/users/User.model.js";
 
 class AuthService {
-  async registerUser(payload) {
+  async registerUser(payload, requester = null) {
     const transaction = await UserModel.sequelize.transaction();
     try {
       const {
@@ -20,6 +20,30 @@ class AuthService {
         roles,
         created_by_admin,
       } = payload;
+
+      const wantsPrivileged = created_by_admin === 1 || created_by_admin === true ||
+        (roles && typeof roles === 'object' && (roles.admin || roles.editor)) ||
+        (typeof roles === 'string' && (roles === 'admin' || roles === 'editor'));
+
+      if (wantsPrivileged) {
+        const requesterRoles = typeof requester?.role === 'string' ? JSON.parse(requester.role) : (requester?.role || requester?.roles || {});
+        const isAdmin = requesterRoles?.admin === true;
+        const isEditor = requesterRoles?.editor === true;
+        if (!requester || (!isAdmin && !isEditor)) {
+          const error = new Error("Only admins or editors can create privileged accounts");
+          error.status = 403;
+          throw error;
+        }
+        // Editors cannot create admin accounts (object or string form).
+        const wantsAdmin =
+          (roles && typeof roles === "object" && roles.admin === true) ||
+          roles === "admin";
+        if (!isAdmin && wantsAdmin) {
+          const error = new Error("Only admins can create admin accounts");
+          error.status = 403;
+          throw error;
+        }
+      }
 
       const existingUser = await UserModel.findOne({
         where: { email },
@@ -48,13 +72,17 @@ class AuthService {
       let pendingRoles = [];
 
       if (created_by_admin === 1 || created_by_admin === true) {
-        rolesObject = roles
-          ? typeof roles === "string"
-            ? { [roles]: true }
-            : typeof roles === "object" && Object.keys(roles).length > 0
-              ? roles
-              : { student: true }
-          : { student: true };
+        // Privilege was already authorized above; still sanitize roles
+        if (roles && typeof roles === "object" && Object.keys(roles).length > 0) {
+          const allowed = ["student","editor","admin","agent","institution","consultancy"];
+          rolesObject = {};
+          for (const k of allowed) { if (roles[k] === true) rolesObject[k] = true; }
+          if (Object.keys(rolesObject).length === 0) rolesObject = { student: true };
+        } else if (typeof roles === "string" && roles) {
+          rolesObject = { [roles]: true };
+        } else {
+          rolesObject = { student: true };
+        }
         pendingRoles = [];
       } else if (role === "agent") {
         rolesObject = {};

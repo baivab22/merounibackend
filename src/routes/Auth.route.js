@@ -1,6 +1,7 @@
 import express from "express";
 import AuthController from "../controllers/auth/Auth.controller.js";
 import { requestValidator } from "../middlewares/RequestValidator.middleware.js";
+import { optionalAuthenticateUser } from "../middlewares/Auth.middleware.js";
 import { registerSchema } from "../validators/authentication/Auth.validator.js";
 
 const route = express.Router();
@@ -62,6 +63,7 @@ const route = express.Router();
  */
 route.post(
   "/register",
+  optionalAuthenticateUser,
   requestValidator(registerSchema, "body"),
   AuthController.registerUser
 );

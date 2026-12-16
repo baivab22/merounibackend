@@ -40,8 +40,29 @@ class MaterialService {
       return { userId: null, hasPremiumAccess: false };
     }
 
+    // An approved membership only unlocks files while it is actually active.
+    // Guard the dates as well so an old APPROVED record that was never flipped
+    // to EXPIRED cannot keep granting premium access forever.
+    const now = new Date();
     const membership = await StudentMembership.findOne({
-      where: { student_id: userId, status: "APPROVED" },
+      where: {
+        student_id: userId,
+        status: "APPROVED",
+        [Op.and]: [
+          {
+            [Op.or]: [
+              { start_date: null },
+              { start_date: { [Op.lte]: now } },
+            ],
+          },
+          {
+            [Op.or]: [
+              { end_date: null },
+              { end_date: { [Op.gte]: now } },
+            ],
+          },
+        ],
+      },
       attributes: ["id"],
       order: [["createdAt", "DESC"]],
     });

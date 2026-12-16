@@ -21,7 +21,22 @@ export const authenticateUser = async (req, res, next) => {
     if (accessToken) {
       try {
         const decoded = jwt.verify(accessToken, ACCESS_TOKEN);
-        req.user = decoded.data;
+        const user = await UserModel.findByPk(decoded?.data?.id);
+        if (!user) {
+          return res.status(401).json({ status: 401, message: "User not found" });
+        }
+        req.user = {
+          id: user.id,
+          firstName: user.firstName,
+          middleName: user.middleName,
+          lastName: user.lastName,
+          email: user.email,
+          phoneNo: user.phoneNo,
+          role: user.roles || {},
+          roles: user.roles || {},
+          collegeId: user.collegeId || null,
+          consultancyId: user.consultancyId || null,
+        };
         return next();
       } catch (error) {
         if (!(error instanceof jwt.TokenExpiredError)) {
@@ -83,6 +98,7 @@ export const authenticateUser = async (req, res, next) => {
         email: user.email,
         phoneNo: user.phoneNo,
         role: user.roles || {},
+        roles: user.roles || {},
         collegeId: user.collegeId || null,
         consultancyId: user.consultancyId || null,
       };
@@ -127,8 +143,6 @@ export const optionalAuthenticateUser = async (req, res, next) => {
         userId = decoded.data?.id;
       } catch (error) {}
     }
-    console.log(userId, "userIduserIduserId");
-
     if (!userId && refreshToken) {
       try {
         const decodedRefresh = jwt.verify(refreshToken, REFRESH_TOKEN);
@@ -149,6 +163,7 @@ export const optionalAuthenticateUser = async (req, res, next) => {
           email: user.email,
           phoneNo: user.phoneNo,
           role: user.roles || {},
+          roles: user.roles || {},
           collegeId: user.collegeId || null,
           consultancyId: user.consultancyId || null,
         };

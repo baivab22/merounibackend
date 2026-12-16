@@ -1,5 +1,6 @@
 import UserService from "../../services/user/User.service.js";
 import PasswordService from "../../services/user/Password.service.js";
+import { roleHelper } from "../../utils/RoleHelper.js";
 
 const userService = new UserService();
 const passwordService = new PasswordService();
@@ -45,7 +46,15 @@ class UserController {
 
   static async getUserProfile(req, res) {
     try {
-      const userId = req.query.id || req.user.id;
+      // Only staff may look up another user by id. Everyone else is pinned to
+      // their own record so this endpoint cannot be used to enumerate accounts.
+      const allowedIds = roleHelper(req.user?.role);
+      const canViewOthers = allowedIds?.admin === true || allowedIds?.editor === true;
+      const requestedId = req.query.id;
+      if (requestedId && !canViewOthers && Number(requestedId) !== Number(req.user.id)) {
+        return res.status(403).json({ message: "Access Denied" });
+      }
+      const userId = requestedId || req.user.id;
       const user = await userService.getUserProfile(userId);
       return res.status(200).json({
         message: "success",
@@ -96,7 +105,7 @@ class UserController {
 
   static async updateUserProfile(req, res) {
     try {
-      await userService.updateUserProfile(req.query.user_id, req.body);
+      await userService.updateUserProfile(req.query.user_id, req.body, req.user);
 
       return res.status(200).json({ message: "Profile updated successfully" });
     } catch (error) {

@@ -99,6 +99,8 @@ router.get(
 
 router.patch(
   "/update-order",
+  authenticateUser,
+  authorizeRole(["admin", "editor"]),
   requestValidator(updateSchoolOrderSchema, "body"),
   SchoolController.updateSchoolOrder,
 );

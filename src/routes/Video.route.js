@@ -1,6 +1,8 @@
 import express from "express";
 import VideoController from "../controllers/video/Video.controller.js";
 import { requestValidator } from "../middlewares/RequestValidator.middleware.js";
+import { authenticateUser } from "../middlewares/Auth.middleware.js";
+import { authorizeRole } from "../middlewares/AuthorizeRole.js";
 import {
     createVideoSchema,
     updateVideoSchema,
@@ -118,6 +120,8 @@ router.get("/:id", VideoController.getVideoById);
  */
 router.post(
     "/",
+    authenticateUser,
+    authorizeRole(["admin", "editor"]),
     requestValidator(createVideoSchema, "body"),
     VideoController.createVideo
 );
@@ -157,6 +161,8 @@ router.post(
  */
 router.put(
     "/:id",
+    authenticateUser,
+    authorizeRole(["admin", "editor"]),
     requestValidator(updateVideoSchema, "body"),
     VideoController.updateVideo
 );
@@ -179,6 +185,11 @@ router.put(
  *       500:
  *         description: Server error
  */
-router.delete("/:id", VideoController.deleteVideo);
+router.delete(
+    "/:id",
+    authenticateUser,
+    authorizeRole(["admin", "editor"]),
+    VideoController.deleteVideo
+);
 
 export default router;

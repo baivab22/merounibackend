@@ -212,6 +212,8 @@ route.delete(
  */
 route.put(
   "/edit-profile",
+  authenticateUser,
+  authorizeRole(["admin"]),
   requestValidatorMultiple([
     { schema: updateUserProfileQuerySchema, property: "query" },
     { schema: updateUserProfileBodySchema, property: "body" },

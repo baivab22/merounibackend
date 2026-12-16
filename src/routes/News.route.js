@@ -94,6 +94,8 @@ route.get(
  */
 route.get(
   "/admin/list",
+  authenticateUser,
+  authorizeRole(["admin", "editor"]),
   requestValidator(newsListQuerySchema, "query"),
   NewsController.listNews
 );
